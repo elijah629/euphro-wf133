@@ -2,6 +2,10 @@
 
 **Current milestone:** unlocked bootloader and demonstrated custom BusyBox userspace on the vendor kernel through a temporary Fastboot image. A modern kernel is the next experimental step, not yet hardware-validated.
 
+## Mainline v2
+
+Read [mainline v2](docs/mainline-v2.md) for the DTB/embedded-initramfs changes, actual GPU test, and latest vendor display diagnostics. The first mainline image transferred successfully but did not enumerate USB; v2 is untested.
+
 ## Build and RAM boot on NixOS
 
 ```sh

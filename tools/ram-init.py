@@ -7,6 +7,12 @@ from pathlib import Path
 MAIN = r'''
 echo "WF133: mainline initramfs" > /dev/kmsg
 # g_serial is built in; wait for the gadget tty.
+echo "WF133: model=$(cat /proc/device-tree/model 2>/dev/null)" > /dev/kmsg
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /tmp
+mount -t debugfs debugfs /sys/kernel/debug
+
 '''
 VENDOR = r'''
 echo "WF133: vendor kernel USB shell" > /dev/kmsg
@@ -87,6 +93,9 @@ def build(busybox, mode):
     entry("dev/console", 0o20600, major=5, minor=1)
     entry("dev/null", 0o20666, major=1, minor=3)
     entry("init", 0o100755, (COMMON + (MAIN if mode == "mainline" else VENDOR) + END).encode())
+    if mode == "mainline":
+        entry("bin/gpu-probe", 0o100755, Path(__file__).with_name("gpu-probe.sh").read_bytes())
+        entry("bin/gpu-test.py", 0o100644, Path(__file__).with_name("gpu-test.py").read_bytes())
     entry("TRAILER!!!", 0)
     return gzip.compress(bytes(archive), mtime=0)
 

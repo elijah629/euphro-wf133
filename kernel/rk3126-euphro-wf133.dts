@@ -8,7 +8,7 @@
 
     chosen {
         stdout-path = "serial1:115200n8";
-        bootargs = "console=ttyS1,115200 rdinit=/init loglevel=7";
+        bootargs = "console=ttyS1,115200 earlycon=uart8250,mmio32,0x20064000 rdinit=/init loglevel=8 clk_ignore_unused";
     };
 
     memory@60000000 {
@@ -38,3 +38,13 @@
 /* Keep storage and unvalidated power/display peripherals disabled for test 1. */
 &emmc { status = "disabled"; };
 &sdmmc { status = "disabled"; };
+
+/* The upstream clock binding explicitly distinguishes RK3126 from RK3128. */
+&cru {
+    compatible = "rockchip,rk3126-cru";
+};
+
+/* GPU only: no guessed panel commands or unsafe LCD power sequencing. */
+&gpu {
+    status = "okay";
+};

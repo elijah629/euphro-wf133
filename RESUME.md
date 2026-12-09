@@ -1,5 +1,7 @@
 # Resume development
 
+**Newest checkpoint:** [mainline v2 and GPU bring-up](docs/mainline-v2.md). Vendor RAM-only USB root shell and full LCD writes confirmed; first modern image built and transferred but USB never returned. V2 build and hardware test pending.
+
 Latest checkpoint: [December 9 successful custom userspace boot](docs/checkpoint-2026-12-09.md). Bootloader unlocked persistently, vendor-kernel custom initramfs backlight test successful. Modern kernel + USB console untested.
 
 Run from repo root: `nix run .#boot -- ~/wf133-firmware/extracted/recovery.img`. See [mainline bring-up](docs/mainline-bringup.md) for build, serial, fallback and limitations. Do not erase or flash yet. Keep private backups outside Git.

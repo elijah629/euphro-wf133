@@ -8,15 +8,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 from bootimg import parse, checksum
+from resource_dtb import replace_dtb
 
 LIMIT = 16 * 1024 * 1024
 
-def pack(original, ramdisk, kernel=None):
+def pack(original, ramdisk, kernel=None, dtb=None):
     header, parts, page = parse(original)
     h = bytearray(header)
     if kernel is not None:
         parts[0] = kernel
     parts[1] = ramdisk
+    if dtb is not None:
+        parts[2] = replace_dtb(parts[2], dtb)
     if not ramdisk.startswith(b"\x1f\x8b"):
         raise ValueError("Expected gzip initramfs")
     for i, part in enumerate(parts):
@@ -65,11 +68,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("recovery", type=Path)
     p.add_argument("--kernel", type=Path)
+    p.add_argument("--dtb", type=Path)
     p.add_argument("--ramdisk", type=Path, required=True)
     p.add_argument("--output", type=Path, default=Path("wf133-test.img"))
     p.add_argument("--boot", action="store_true")
     a = p.parse_args()
-    image = pack(a.recovery.read_bytes(), a.ramdisk.read_bytes(), a.kernel.read_bytes() if a.kernel else None)
+    image = pack(a.recovery.read_bytes(), a.ramdisk.read_bytes(), a.kernel.read_bytes() if a.kernel else None, a.dtb.read_bytes() if a.dtb else None)
     print(f"{len(image)} bytes; SHA256 {hashlib.sha256(image).hexdigest()}", flush=True)
     if a.boot:
         boot(image)

@@ -34,7 +34,9 @@
               echo "dtb-y += rk3126-euphro-wf133.dtb" >> arch/arm/boot/dts/rockchip/Makefile
               test -f arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
               make KCONFIG_ALLCONFIG=${./kernel/bringup.config} allnoconfig
-              for option in ARCH_ROCKCHIP BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS ARM_APPENDED_DTB USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2; do
+              scripts/config --set-str INITRAMFS_SOURCE ${initramfs}/initramfs.cpio
+              make olddefconfig
+              for option in ARCH_ROCKCHIP BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS ARM_APPENDED_DTB USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2 DRM DRM_LIMA PM ROCKCHIP_PM_DOMAINS; do
                 grep -qx "CONFIG_$option=y" .config || { echo "Required config missing: $option" >&2; exit 1; }
               done
               make -j"$NIX_BUILD_CORES" zImage rockchip/rk3126-euphro-wf133.dtb
@@ -54,6 +56,7 @@
             readelf -h ${busybox}/bin/busybox | grep -q ARM
             if readelf -l ${busybox}/bin/busybox | grep -q INTERP; then echo "BusyBox is not static" >&2; exit 1; fi
             python3 ${./tools}/ram-init.py ${busybox}/bin/busybox "$out/initramfs.cpio.gz" --mode mainline
+            python3 -c 'import gzip,sys; open(sys.argv[2],"wb").write(gzip.open(sys.argv[1],"rb").read())' "$out/initramfs.cpio.gz" "$out/initramfs.cpio"
           '';
           mkApp = name: body: let p = pkgs.writeShellScriptBin name body; in {
             type = "app"; program = "${p}/bin/${name}";
@@ -61,20 +64,23 @@
           hostPath = pkgs.lib.makeBinPath [ pkgs.python3 pkgs.android-tools pkgs.coreutils pkgs.gnugrep pkgs.gawk ];
           pack = mkApp "wf133-pack" ''
             export PATH=${hostPath}:$PATH
-            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel}/zImage-dtb --ramdisk ${initramfs}/initramfs.cpio.gz
+            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel}/zImage-dtb --dtb ${kernel}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz
           '';
           boot = mkApp "wf133-boot" ''
             export PATH=${hostPath}:$PATH
-            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel}/zImage-dtb --ramdisk ${initramfs}/initramfs.cpio.gz --boot
+            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel}/zImage-dtb --dtb ${kernel}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz --boot
+          '';
+          gpuSend = mkApp "wf133-gpu-send" ''
+            exec ${pkgs.python3.withPackages (p: [ p.pyserial ])}/bin/python3 ${./tools}/send-payload.py "$@"
           '';
           vendor = mkApp "wf133-vendor" ''
             export PATH=${hostPath}:$PATH
             exec python3 ${./tools}/vendor-test.py "$@"
           '';
-        in { inherit kernel initramfs pack boot vendor; };
+        in { inherit kernel initramfs pack boot vendor gpuSend; };
     in {
       packages = each (pkgs: let p = mk pkgs; in { inherit (p) kernel initramfs; default = p.kernel; });
-      apps = each (pkgs: let p = mk pkgs; in { inherit (p) pack boot vendor; default = p.boot; });
+      apps = each (pkgs: let p = mk pkgs; in { inherit (p) pack boot vendor; gpu-send = p.gpuSend; default = p.boot; });
       devShells = each (pkgs: { default = pkgs.mkShell { packages = with pkgs; [ python3 android-tools dtc picocom rkdeveloptool ]; }; });
     };
 }
