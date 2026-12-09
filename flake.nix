@@ -24,6 +24,7 @@
             hardeningDisable = [ "all" ];
             buildPhase = ''
               runHook preBuild
+              patchShebangs --build scripts
               export ARCH=arm
               export CROSS_COMPILE=${cc}/bin/${cc.targetPrefix}
               export HOSTCC=${pkgs.gcc}/bin/gcc
@@ -34,7 +35,7 @@
               echo "dtb-y += rk3126-euphro-wf133.dtb" >> arch/arm/boot/dts/rockchip/Makefile
               test -f arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
               make KCONFIG_ALLCONFIG=${./kernel/bringup.config} allnoconfig
-              scripts/config --set-str INITRAMFS_SOURCE ${initramfs}/initramfs.cpio
+              bash scripts/config --set-str INITRAMFS_SOURCE ${initramfs}/initramfs.cpio
               make olddefconfig
               for option in ARCH_ROCKCHIP BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS ARM_APPENDED_DTB USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2 DRM DRM_LIMA PM ROCKCHIP_PM_DOMAINS; do
                 grep -qx "CONFIG_$option=y" .config || { echo "Required config missing: $option" >&2; exit 1; }
