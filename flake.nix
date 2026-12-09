@@ -31,7 +31,7 @@
               export HOSTCXX=${pkgs.gcc}/bin/g++
               export KBUILD_BUILD_USER=wf133 KBUILD_BUILD_HOST=nix
               export KBUILD_BUILD_TIMESTAMP="1970-01-01 00:00:00 UTC"
-              cp ${./kernel/rk3126-euphro-wf133.dts} arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
+              install -m 0644 ${./kernel/rk3126-euphro-wf133.dts} arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
               ${pkgs.lib.optionalString (!gpu) '' 
                 cat >> arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts <<'DTS'
 &gpu { status = "disabled"; };
