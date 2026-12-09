@@ -40,11 +40,19 @@ def boot(image):
     if not fb:
         raise RuntimeError("fastboot not found")
     cmd = ["sudo", fb]
-    result = subprocess.check_output(cmd + ["devices"], text=True)
+    result = subprocess.check_output(cmd + ["devices", "-l"], text=True)
     rows = [line.split() for line in result.splitlines() if line.strip()]
-    if len(rows) != 1 or len(rows[0]) < 2 or rows[0][1] != "fastboot":
-        raise RuntimeError("Exactly one Fastboot device required; enter fastboot, not RockUSB Loader")
-    cmd += ["-s", rows[0][0]]
+    if len(rows) != 1 or len(rows[0]) < 2:
+        raise RuntimeError(f"Exactly one Fastboot device required; detected: {result.strip() or '(none)'}")
+    serial, *description = rows[0]
+    label = " ".join(description).lower()
+    if serial.startswith("?") or not (
+        label == "fastboot" or label.startswith("fastboot ")
+        or label == "android fastboot interface"
+        or label.startswith("android fastboot interface ")
+    ):
+        raise RuntimeError(f"Unrecognized Fastboot device listing: {result.strip()}")
+    cmd += ["-s", serial]
     status = subprocess.run(cmd + ["getvar", "unlocked"], capture_output=True, text=True, check=True)
     if "unlocked: yes" not in (status.stdout + status.stderr).lower():
         raise RuntimeError("Device does not report unlocked: yes; refusing")
