@@ -30,7 +30,9 @@
               export HOSTCXX=${pkgs.gcc}/bin/g++
               export KBUILD_BUILD_USER=wf133 KBUILD_BUILD_HOST=nix
               export KBUILD_BUILD_TIMESTAMP="1970-01-01 00:00:00 UTC"
-              cp ${./kernel/rk3126-euphro-wf133.dts} arch/arm/boot/dts/rockchip/
+              cp ${./kernel/rk3126-euphro-wf133.dts} arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
+              echo "dtb-y += rk3126-euphro-wf133.dtb" >> arch/arm/boot/dts/rockchip/Makefile
+              test -f arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
               make KCONFIG_ALLCONFIG=${./kernel/bringup.config} allnoconfig
               for option in ARCH_ROCKCHIP BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS ARM_APPENDED_DTB USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2; do
                 grep -qx "CONFIG_$option=y" .config || { echo "Required config missing: $option" >&2; exit 1; }
