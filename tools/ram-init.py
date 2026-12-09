@@ -11,11 +11,25 @@ echo "WF133: mainline initramfs" > /dev/kmsg
 VENDOR = r'''
 echo "WF133: vendor kernel USB shell" > /dev/kmsg
 G=/sys/class/android_usb/android0
-if [ -d "$G" ]; then
-    echo 0 > "$G/enable"
-    echo acm > "$G/functions"
-    echo 1 > "$G/enable"
-fi
+usb_log() {
+    echo "WF133 USB: $*" > /dev/kmsg
+}
+usb_acm() {
+    [ -d "$G" ] || { usb_log "android0 missing"; return 1; }
+    echo 0 > "$G/enable" || return 1
+    sleep 1
+    if [ -w "$G/f_acm/instances" ]; then
+        echo 1 > "$G/f_acm/instances" || return 1
+        usb_log "ACM instances=$(cat "$G/f_acm/instances")"
+    else
+        usb_log "ACM instances attribute missing; trying vendor defaults"
+    fi
+    echo acm > "$G/functions" || return 1
+    usb_log "functions=$(cat "$G/functions")"
+    echo 1 > "$G/enable" || return 1
+    usb_log "enable=$(cat "$G/enable")"
+}
+usb_acm || usb_log "ACM setup failed"
 for b in /sys/class/backlight/*; do
     [ -f "$b/brightness" ] || continue
     old=$(cat "$b/brightness")
