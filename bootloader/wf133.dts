@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-2.0+
+/dts-v1/;
+#include "rk3128.dtsi"
+
+/ {
+    model = "Euphro WF133 (experimental U-Boot)";
+    compatible = "euphro,wf133", "rockchip,rk3128";
+    chosen { stdout-path = "serial1:115200n8"; };
+    memory@60000000 {
+        device_type = "memory";
+        reg = <0x60000000 0x40000000>;
+    };
+};
+
+/* No EVB-only regulators, RTC, VBUS GPIO or eMMC pinmux. */
+&uart1 { status = "okay"; };
+&uart2 { status = "disabled"; };
+&usb2phy { status = "okay"; };
+&usb2phy_otg { status = "okay"; };
+&usb2phy_host { status = "disabled"; };
+&usb_otg { dr_mode = "peripheral"; status = "okay"; };
+&usb_host_ehci { status = "disabled"; };
+&usb_host_ohci { status = "disabled"; };
+&emmc { status = "disabled"; };
+&sdmmc { status = "disabled"; };
+&gpu { status = "disabled"; };
