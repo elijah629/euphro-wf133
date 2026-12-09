@@ -38,7 +38,7 @@
 &power { status = "disabled"; };
 / { timer { status = "disabled"; }; };
 DTS
-              ''}"}
+              ''}
               echo "dtb-y += rk3126-euphro-wf133.dtb" >> arch/arm/boot/dts/rockchip/Makefile
               test -f arch/arm/boot/dts/rockchip/rk3126-euphro-wf133.dts
               make KCONFIG_ALLCONFIG=${./kernel/bringup.config} allnoconfig
@@ -46,7 +46,7 @@ DTS
               ${pkgs.lib.optionalString (!gpu) ''
                 bash scripts/config -d SMP -d ARM_PSCI -d DRM_LIMA -d DRM -d ROCKCHIP_PM_DOMAINS -e ROCKCHIP_TIMER
                 bash scripts/config --set-str CMDLINE "console=ttyS1,115200 earlycon=uart8250,mmio32,0x20064000 keep_bootcon rdinit=/init ignore_loglevel initcall_debug clk_ignore_unused pd_ignore_unused g_serial.use_acm=1"
-              ''}"}
+              ''}
               make olddefconfig
               for option in ARCH_ROCKCHIP BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS ARM_APPENDED_DTB USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2 ${if gpu then "DRM DRM_LIMA PM ROCKCHIP_PM_DOMAINS" else "ROCKCHIP_TIMER"}; do
                 grep -qx "CONFIG_$option=y" .config || { echo "Required config missing: $option" >&2; exit 1; }
