@@ -1,0 +1,22 @@
+# Private firmware and device data
+*.img
+*.bin
+*.zst
+*.tar
+*.tar.*
+*.gz
+*.ko
+*.apk
+*.dtb
+*.dts
+*.log
+diagnostics/
+extracted/
+backups/
+mnt-adb/
+mnt-loader/
+userdata/
+build-properties.txt
+cmdline.txt
+input-devices.txt
+kernel-modules.txt
