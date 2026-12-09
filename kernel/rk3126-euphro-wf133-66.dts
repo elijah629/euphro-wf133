@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+#include "rk3126.dtsi"
+
+/* Observed vendor boot log: bootloader logo memory remains reserved.
+ * No assumption that its framebuffer is a CPU-accessible address.
+ */
+/memreserve/ 0x9dc00000 0x02000000;
+
+/ {
+    model = "Euphro WF133 (RK3126 BSP 6.6 RAM test)";
+    compatible = "euphro,wf133", "rockchip,rk3126";
+    chosen {
+        stdout-path = "serial1:115200n8";
+    };
+    memory@60000000 {
+        device_type = "memory";
+        reg = <0x60000000 0x40000000>;
+    };
+};
+
+/* Keep the stock-working 24 MHz ARM timer enabled. */
+&uart1 {
+    pinctrl-0 = <&uart1_xfer>;
+    status = "okay";
+};
+&usb2phy { status = "okay"; };
+&usb2phy_otg { status = "okay"; };
+&usb2phy_host { status = "disabled"; };
+&usb_otg {
+    dr_mode = "peripheral";
+    status = "okay";
+};
+&usb_host_ehci { status = "disabled"; };
+&usb_host_ohci { status = "disabled"; };
+&emmc { status = "disabled"; };
+&sdmmc { status = "disabled"; };
+&sdio { status = "disabled"; };
+&gpu { status = "disabled"; };
+&power { status = "disabled"; };
+&optee { status = "disabled"; };

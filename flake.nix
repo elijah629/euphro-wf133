@@ -2,12 +2,16 @@
   description = "Euphro WF133 RAM-only ARMv7 Linux bring-up";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    linux66-src = {
+      url = "github:chieunhatnang-personal/linux-kernel-6.6-rk3128-tvbox/8a5430519119dd31a8e4df435eef82d8704f09ef";
+      flake = false;
+    };
     linux-src = {
       url = "tarball+https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz";
       flake = false;
     };
   };
-  outputs = { self, nixpkgs, linux-src }:
+  outputs = { self, nixpkgs, linux-src, linux66-src }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       each = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
@@ -72,6 +76,44 @@ DTS
             buildPhase = ''$CC -static -Os -Wall -Wextra "$src" -o fb-log'';
             installPhase = ''mkdir -p "$out/bin"; cp fb-log "$out/bin/"'';
           };
+          kernel66 = pkgs.stdenvNoCC.mkDerivation {
+            pname = "wf133-kernel-rk3126-bsp";
+            version = "6.6.89";
+            src = linux66-src;
+            nativeBuildInputs = with pkgs; [ gnumake gcc bc bison flex perl openssl pkg-config dtc which python3 binutils cc ];
+            dontConfigure = true;
+            hardeningDisable = [ "all" ];
+            buildPhase = ''
+              runHook preBuild
+              patchShebangs --build scripts
+              export ARCH=arm
+              export CROSS_COMPILE=${cc}/bin/${cc.targetPrefix}
+              export HOSTCC=${pkgs.gcc}/bin/gcc
+              export HOSTCXX=${pkgs.gcc}/bin/g++
+              export KBUILD_BUILD_USER=wf133 KBUILD_BUILD_HOST=nix
+              export KBUILD_BUILD_TIMESTAMP="1970-01-01 00:00:00 UTC"
+              install -m 0644 ${./kernel/rk3126-euphro-wf133-66.dts} arch/arm/boot/dts/rockchip/rk3126-euphro-wf133-66.dts
+              echo "dtb-y += rk3126-euphro-wf133-66.dtb" >> arch/arm/boot/dts/rockchip/Makefile
+              make KCONFIG_ALLCONFIG=${./kernel/bringup-66.config} allnoconfig
+              bash scripts/config --set-str INITRAMFS_SOURCE ${initramfs}/initramfs.cpio
+              make olddefconfig
+              for option in ARCH_ROCKCHIP CPU_RK312X CLK_RK312X ARM_PATCH_PHYS_VIRT ARM_APPENDED_DTB ARM_ARCH_TIMER ROCKCHIP_TIMER BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT DEVTMPFS PROC_FS SYSFS USB_GADGET USB_DWC2 USB_DWC2_PERIPHERAL USB_G_SERIAL PHY_ROCKCHIP_INNO_USB2; do
+                grep -qx "CONFIG_$option=y" .config || { echo "Required config missing: $option" >&2; exit 1; }
+              done
+              for option in MMC MTD RK_NAND ROCKCHIP_VENDOR_STORAGE_UPDATE_LOADER; do
+                if grep -qx "CONFIG_$option=y" .config; then echo "Unexpected storage driver: $option" >&2; exit 1; fi
+              done
+              make -j"$NIX_BUILD_CORES" zImage rockchip/rk3126-euphro-wf133-66.dtb
+              runHook postBuild
+            '';
+            installPhase = ''
+              mkdir -p "$out"
+              cp arch/arm/boot/zImage "$out/zImage"
+              cp arch/arm/boot/dts/rockchip/rk3126-euphro-wf133-66.dtb "$out/board.dtb"
+              cp .config "$out/config"
+              cat "$out/zImage" "$out/board.dtb" > "$out/zImage-dtb"
+            '';
+          };
           busybox = cross.pkgsStatic.busybox;
           initramfs = pkgs.runCommand "wf133-initramfs" { nativeBuildInputs = [ pkgs.python3 pkgs.binutils ]; } ''
             mkdir -p "$out"
@@ -92,6 +134,14 @@ DTS
             export PATH=${hostPath}:$PATH
             exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel}/zImage-dtb --dtb ${kernel}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz --boot
           '';
+          boot66 = mkApp "wf133-boot-66" ''
+            export PATH=${hostPath}:$PATH
+            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel66}/zImage-dtb --dtb ${kernel66}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz --boot
+          '';
+          pack66 = mkApp "wf133-pack-66" ''
+            export PATH=${hostPath}:$PATH
+            exec python3 ${./tools}/ram-image.py "$@" --kernel ${kernel66}/zImage-dtb --dtb ${kernel66}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz
+          '';
           bootGpu = mkApp "wf133-boot-gpu" ''
             export PATH=${hostPath}:$PATH
             exec python3 ${./tools}/ram-image.py "$@" --kernel ${gpuKernel}/zImage-dtb --dtb ${gpuKernel}/board.dtb --ramdisk ${initramfs}/initramfs.cpio.gz --boot
@@ -107,10 +157,10 @@ DTS
             export PATH=${hostPath}:$PATH
             exec python3 ${./tools}/vendor-test.py "$@"
           '';
-        in { inherit kernel gpuKernel fbLog initramfs pack boot bootGpu vendor vendorLog gpuSend; };
+        in { inherit kernel kernel66 gpuKernel fbLog initramfs pack boot boot66 pack66 bootGpu vendor vendorLog gpuSend; };
     in {
-      packages = each (pkgs: let p = mk pkgs; in { inherit (p) kernel initramfs; kernel-gpu = p.gpuKernel; fb-log = p.fbLog; default = p.kernel; });
-      apps = each (pkgs: let p = mk pkgs; in { inherit (p) pack boot vendor; gpu-send = p.gpuSend; boot-gpu = p.bootGpu; vendor-log = p.vendorLog; default = p.boot; });
+      packages = each (pkgs: let p = mk pkgs; in { inherit (p) kernel initramfs; kernel-gpu = p.gpuKernel; kernel-66 = p.kernel66; fb-log = p.fbLog; default = p.kernel; });
+      apps = each (pkgs: let p = mk pkgs; in { inherit (p) pack boot vendor; gpu-send = p.gpuSend; boot-gpu = p.bootGpu; boot-66 = p.boot66; pack-66 = p.pack66; vendor-log = p.vendorLog; default = p.boot; });
       devShells = each (pkgs: { default = pkgs.mkShell { packages = with pkgs; [ python3 android-tools dtc picocom rkdeveloptool ]; }; });
     };
 }
