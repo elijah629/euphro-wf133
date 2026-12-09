@@ -67,7 +67,7 @@ DTS
           fbLog = cross.pkgsStatic.stdenv.mkDerivation {
             pname = "wf133-fb-log";
             version = "1";
-            src = ${./tools/fb-log.c};
+            src = ./tools/fb-log.c;
             dontUnpack = true;
             buildPhase = ''$CC -static -Os -Wall -Wextra "$src" -o fb-log'';
             installPhase = ''mkdir -p "$out/bin"; cp fb-log "$out/bin/"'';
