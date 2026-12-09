@@ -9,6 +9,7 @@
 *.apk
 *.dtb
 *.dts
+!kernel/rk3126-euphro-wf133.dts
 *.log
 diagnostics/
 extracted/
@@ -20,3 +21,6 @@ build-properties.txt
 cmdline.txt
 input-devices.txt
 kernel-modules.txt
+result
+result-*
+__pycache__/

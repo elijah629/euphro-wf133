@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+#include "rk3128.dtsi"
+
+/ {
+    model = "Euphro WF133 (experimental RK3126 board)";
+    compatible = "euphro,wf133", "rockchip,rk3128";
+
+    chosen {
+        stdout-path = "serial1:115200n8";
+        bootargs = "console=ttyS1,115200 rdinit=/init loglevel=7";
+    };
+
+    memory@60000000 {
+        device_type = "memory";
+        reg = <0x60000000 0x40000000>;
+    };
+};
+
+/* Vendor diagnostics: UART1 at 0x20064000, OTG at 0x10180000. */
+&uart1 {
+    status = "okay";
+};
+
+&usb2phy {
+    status = "okay";
+};
+
+&usb2phy_otg {
+    status = "okay";
+};
+
+&usb_otg {
+    dr_mode = "peripheral";
+    status = "okay";
+};
+
+/* Keep storage and unvalidated power/display peripherals disabled for test 1. */
+&emmc { status = "disabled"; };
+&sdmmc { status = "disabled"; };

@@ -1,3 +1,11 @@
+# Resume development
+
+Latest checkpoint: [December 9 successful custom userspace boot](docs/checkpoint-2026-12-09.md). Bootloader unlocked persistently, vendor-kernel custom initramfs backlight test successful. Modern kernel + USB console untested.
+
+Run from repo root: `nix run .#boot -- ~/wf133-firmware/extracted/recovery.img`. See [mainline bring-up](docs/mainline-bringup.md) for build, serial, fallback and limitations. Do not erase or flash yet. Keep private backups outside Git.
+
+## Historical checkpoint (superseded where inconsistent)
+
 # Resume development here
 
 **Checkpoint: December 9, 2026.** Latest observed device state: U-Boot Fastboot, unlocked:no, secure:yes. Recovery button entry into RockUSB Loader is independently verified. No custom boot, firmware flash, unlock, byte-identical repack test or full restore has been reported.
