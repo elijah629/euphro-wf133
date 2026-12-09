@@ -16,10 +16,11 @@ if __name__ == "__main__":
     p.add_argument("busybox", type=Path)
     p.add_argument("--boot", action="store_true")
     p.add_argument("--output", type=Path, default=Path("wf133-vendor-test.img"))
+    p.add_argument("--fb-log", type=Path)
     a = p.parse_args()
     init = load("ram_init", "ram-init.py")
     img = load("ram_image", "ram-image.py")
-    image = img.pack(a.recovery.read_bytes(), init.build(a.busybox.read_bytes(), "vendor"))
+    image = img.pack(a.recovery.read_bytes(), init.build(a.busybox.read_bytes(), "vendor", a.fb_log.read_bytes() if a.fb_log else None))
     if a.boot:
         img.boot(image)
     else:

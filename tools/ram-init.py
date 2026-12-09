@@ -12,6 +12,7 @@ mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /tmp
 mount -t debugfs debugfs /sys/kernel/debug
+if [ -x /bin/fb-log ]; then /bin/fb-log-loop & fi
 
 '''
 VENDOR = r'''
@@ -36,6 +37,9 @@ usb_acm() {
     usb_log "enable=$(cat "$G/enable")"
 }
 usb_acm || usb_log "ACM setup failed"
+if [ -x /bin/fb-log ]; then
+    /bin/fb-log-loop &
+else
 for b in /sys/class/backlight/*; do
     [ -f "$b/brightness" ] || continue
     old=$(cat "$b/brightness")
@@ -46,6 +50,7 @@ for b in /sys/class/backlight/*; do
     done
     echo "$old" > "$b/brightness"
 done
+fi
 '''
 COMMON = r'''#!/bin/busybox sh
 export PATH=/bin
@@ -73,7 +78,7 @@ shell_on /dev/ttyS1 &
 while true; do /bin/busybox sleep 30; done
 '''
 
-def build(busybox, mode):
+def build(busybox, mode, fb_log=None):
     archive = bytearray()
     ino = 0
     def entry(name, mode, data=b"", major=0, minor=0):
@@ -96,6 +101,9 @@ def build(busybox, mode):
     if mode == "mainline":
         entry("bin/gpu-probe", 0o100755, Path(__file__).with_name("gpu-probe.sh").read_bytes())
         entry("bin/gpu-test.py", 0o100644, Path(__file__).with_name("gpu-test.py").read_bytes())
+    if fb_log is not None:
+        entry("bin/fb-log", 0o100755, fb_log)
+        entry("bin/fb-log-loop", 0o100755, Path(__file__).with_name("fb-log-loop.sh").read_bytes())
     entry("TRAILER!!!", 0)
     return gzip.compress(bytes(archive), mtime=0)
 
@@ -104,5 +112,6 @@ if __name__ == "__main__":
     p.add_argument("busybox", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--mode", choices=("mainline", "vendor"), default="mainline")
+    p.add_argument("--fb-log", type=Path)
     a = p.parse_args()
-    a.output.write_bytes(build(a.busybox.read_bytes(), a.mode))
+    a.output.write_bytes(build(a.busybox.read_bytes(), a.mode, a.fb_log.read_bytes() if a.fb_log else None))
